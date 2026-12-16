@@ -1,0 +1,303 @@
+/* A signature. The `--signature-…` variables are only read here, never set: give them a value
+   anywhere, on the component, on one of its parents or on the whole page, and it is used.
+   The rules with `data-signature-unstyled` are the look: the `unstyled` prop turns them off. */
+
+:where([data-signature]) {
+  --_ink: var(--signature-ink, light-dark(#16161a, #f4f3ef));
+  --_quiet: var(--signature-muted, light-dark(#5f5f66, #a6a6ae));
+  --_surface: var(--signature-surface, light-dark(#f6f5f2, #1f1f1e));
+  --_rule: var(--signature-line, light-dark(#c9c7c0, #4a4946));
+  --_button: var(--signature-button, light-dark(#eae8e2, #2c2c2a));
+  --_radius: var(--signature-radius, 16px);
+  --_font: var(--signature-font, 'Snell Roundhand', 'Segoe Script', 'Dancing Script', 'Brush Script MT', cursive);
+  --_out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The ink takes the text colour. This transition also tells the sheet that the theme has changed. */
+[data-signature-canvas] {
+  display: block;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+  transition: color 200ms;
+}
+
+[data-signature] {
+  position: relative;
+}
+[data-signature],
+[data-signature] * {
+  box-sizing: border-box;
+}
+[data-signature]:where(:not([data-signature-unstyled])) {
+  width: 100%;
+  color: var(--_ink);
+  font-size: 15px;
+  line-height: 1.4;
+}
+[data-signature-sheet] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+[data-signature-sheet]:where(:not([data-signature-unstyled] *)) {
+  height: var(--signature-height, 200px);
+  border-radius: var(--_radius);
+  background: var(--_surface);
+}
+/* Without any size of yours, there would be nowhere to sign. */
+:where([data-signature-unstyled] [data-signature-sheet]) {
+  min-height: 120px;
+}
+[data-signature-sheet] > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition:
+    color 200ms,
+    opacity 250ms var(--_out),
+    filter 250ms var(--_out);
+}
+:is([data-done='true'], [data-disabled]) > [data-signature-sheet] > canvas {
+  cursor: default;
+  touch-action: auto;
+}
+[data-disabled]:where(:not([data-signature-unstyled])) {
+  opacity: 0.55;
+}
+
+/* The place to sign. The words leave as soon as the finger lands, and come back once the ink is gone. */
+[data-signature-line] {
+  position: absolute;
+  inset: auto 6% 24%;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  color: var(--_quiet);
+  pointer-events: none;
+  transition: opacity 250ms var(--_out);
+}
+[data-signature-line] svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+[data-signature-line] path {
+  stroke-dasharray: 1;
+  animation: signature-write 200ms var(--_out) both;
+}
+[data-signature-line] path + path {
+  animation-delay: 110ms;
+}
+[data-signature-line] i {
+  flex: 1;
+  height: 1.5px;
+  background: var(--_rule);
+  transform-origin: left;
+  transition: background-color 250ms;
+  animation: signature-rule 450ms var(--_out) 200ms both;
+}
+[dir='rtl'] [data-signature-line] i {
+  transform-origin: right;
+}
+@keyframes signature-write {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes signature-rule {
+  from {
+    transform: scaleX(0);
+  }
+}
+[data-signature-guide] {
+  position: absolute;
+  inset: auto 0 calc(24% + 14px);
+  color: var(--_quiet);
+  font-size: 17px;
+  text-align: center;
+  pointer-events: none;
+  transition:
+    opacity 250ms var(--_out) 180ms,
+    transform 250ms var(--_out) 180ms,
+    filter 250ms var(--_out) 180ms;
+}
+:is([data-empty='false'], [data-mode='type']) > [data-signature-sheet] > [data-signature-guide] {
+  opacity: 0;
+  transform: translateY(-4px);
+  filter: blur(2px);
+  transition-duration: 150ms;
+  transition-delay: 0ms;
+}
+[data-done='true'] > [data-signature-sheet] > [data-signature-line] {
+  opacity: 0;
+  transition-duration: 150ms;
+}
+
+/* Drawn or typed: both stay in the same place, and one fades into the other. Nothing is lost.
+   What comes is visible at once, so that it can take the focus. What leaves is hidden at the end. */
+[data-signature-input] {
+  position: absolute;
+  inset: auto 6% calc(24% - 0.2em);
+  width: 88%;
+  height: 1.8em;
+  margin: 0;
+  padding: 0 0.2em;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: 400 var(--_size, 44px) / 1.8 var(--_font);
+  text-align: center;
+  transition:
+    opacity 250ms var(--_out),
+    filter 250ms var(--_out),
+    transform 450ms var(--_out);
+}
+[data-signature-input]::placeholder {
+  color: var(--_quiet);
+  opacity: 1;
+}
+[data-done='true'] > [data-signature-sheet] > [data-signature-input] {
+  transform: translateY(-10px);
+  cursor: default;
+}
+[data-mode='draw'] > [data-signature-sheet] > [data-signature-input],
+[data-mode='type'] > [data-signature-sheet] > canvas {
+  opacity: 0;
+  filter: blur(2px);
+  visibility: hidden;
+  transition:
+    opacity 150ms var(--_out),
+    transform 150ms var(--_out),
+    filter 150ms var(--_out),
+    visibility 0s 150ms;
+}
+/* The field shows the focus on its line, like a pen put on paper. */
+[data-signature-sheet]:has([data-signature-input]:focus) [data-signature-line] i {
+  background: currentColor;
+}
+
+/* Both sets of buttons share one place. */
+[data-signature-bar] {
+  display: grid;
+}
+[data-signature-bar]:where(:not([data-signature-unstyled] *)) {
+  container: signature-bar / inline-size;
+  margin-top: 8px;
+}
+[data-signature-set] {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-content: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+[data-signature-swap] {
+  margin-inline-end: auto;
+}
+[data-signature-button] {
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    opacity 250ms var(--_out),
+    transform 250ms var(--_out),
+    filter 250ms var(--_out);
+}
+[data-signature-button]:disabled {
+  cursor: default;
+}
+[data-signature-button]:active:enabled {
+  transform: scale(0.96);
+  transition-duration: 150ms;
+}
+[data-signature-button][data-shown='false'] {
+  opacity: 0;
+  transform: translateY(4px) scale(0.98);
+  filter: blur(2px);
+  visibility: hidden;
+  transition:
+    opacity 150ms var(--_out),
+    transform 150ms var(--_out),
+    filter 150ms var(--_out),
+    visibility 0s 150ms;
+}
+/* Nothing competes with the hand while it writes. */
+[data-writing='true'] [data-signature-button][data-shown='true'] {
+  opacity: 0.3;
+  pointer-events: none;
+  transition-duration: 150ms;
+}
+[data-signature-button]:where(:not([data-signature-unstyled] *)) {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--_button);
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+}
+/* On a phone, all the buttons stay on one line. */
+@container signature-bar (max-width: 380px) {
+  [data-signature-button]:where(:not([data-signature-unstyled] *)) {
+    padding: 0 10px;
+  }
+}
+[data-signature-swap]:where(:not([data-signature-unstyled] *)) {
+  background: transparent;
+  color: var(--_quiet);
+}
+[data-signature-main]:where(:not([data-signature-unstyled] *)) {
+  background: var(--_ink);
+  color: var(--_surface);
+}
+[data-signature-button]:focus-visible:where(:not([data-signature-unstyled] *)) {
+  outline: 2px solid var(--_ink);
+  outline-offset: 2px;
+}
+
+[data-signature-hidden] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[data-signature-proof] {
+  position: absolute;
+  bottom: 20%;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-signature] * {
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+  }
+}

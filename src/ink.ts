@@ -38,11 +38,7 @@ export class Stroke {
   private y = steady()
   private pace = 0
 
-  constructor(
-    first: Point,
-    /** `false` shows the bare points, to compare. */
-    private beautiful = true,
-  ) {
+  constructor(first: Point) {
     this.raw.push(first)
     this.points.push({ x: this.x(first.x, 0), y: this.y(first.y, 0), width: this.target(0, first.pressure) * 0.5, time: first.time })
     this.stretch()
@@ -58,11 +54,6 @@ export class Stroke {
     const dt = point.time - before.time
     if (dt <= 0 || (point.x === before.x && point.y === before.y)) return
     this.raw.push(point)
-    if (!this.beautiful) {
-      this.dots.push({ x: before.x, y: before.y, width: 2.6, born: before.time })
-      this.tail = [{ x: point.x, y: point.y, width: 2.6, born: point.time }]
-      return
-    }
     this.pace += (Math.hypot(point.x - before.x, point.y - before.y) / dt - this.pace) * (1 - Math.exp(-dt / 28))
     const last = this.points.at(-1)!
     const x = this.x(point.x, dt / 1000)
@@ -104,17 +95,12 @@ export class Stroke {
     this.tail = []
     const from = this.dots.at(-1) ?? this.points[0]
     this.line(this.tail, from, point, point.time, point.time)
-    if (this.beautiful) this.line(this.tail, point, { x: finger.x, y: finger.y, width: point.width * 0.85 }, point.time, point.time)
+    this.line(this.tail, point, { x: finger.x, y: finger.y, width: point.width * 0.85 }, point.time, point.time)
   }
 
   /** The finger leaves. Fast, the pen goes on a little and gets thinner, like a real flourish. */
   end(time: number) {
     const last = this.raw.at(-1)!
-    if (!this.beautiful) {
-      this.dots.push(...this.tail)
-      this.tail = []
-      return
-    }
     if (this.length < 3) {
       // A dot, as on an "i".
       this.dots = [{ x: last.x, y: last.y, width: THICK * 1.25, born: this.raw[0].time }]
@@ -153,6 +139,19 @@ export class Stroke {
     for (let i = 1; i < all.length; i++) length += Math.hypot(all[i].x - all[i - 1].x, all[i].y - all[i - 1].y)
     return length
   }
+}
+
+/** The box around the ink. */
+export function bounds(strokes: Dot[][]) {
+  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const dots of strokes)
+    for (const dot of dots) {
+      left = Math.min(left, dot.x - dot.width)
+      top = Math.min(top, dot.y - dot.width)
+      right = Math.max(right, dot.x + dot.width)
+      bottom = Math.max(bottom, dot.y + dot.width)
+    }
+  return left === Infinity ? null : { x: left, y: top, width: right - left, height: bottom - top }
 }
 
 /** Fresh ink is a little wider, then the paper drinks it. */
