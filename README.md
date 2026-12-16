@@ -55,6 +55,7 @@ In a form, a name is enough:
 | `typing` | `false` removes the typed name. |
 | `disabled` | |
 | `labels` | All the text. `englishLabels` by default, `frenchLabels` is included. |
+| `icons` | Your own icons: `undo`, `clear`, `type`, `draw`. |
 | `className`, `classNames`, `style`, `unstyled` | Your look: one class for each part, or no look of ours at all. |
 
 ## The signature you receive

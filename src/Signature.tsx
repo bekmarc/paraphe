@@ -3,14 +3,16 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, CSSProperties, KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
+import { defaultIcons } from './icons.tsx'
+import type { SignatureIcons } from './icons.tsx'
 import { englishLabels } from './labels.ts'
 import type { SignatureLabels } from './labels.ts'
 import { useChange, useIsomorphicLayoutEffect, useSignature } from './useSignature.ts'
 import { typed } from './value.ts'
 import type { SignatureData, SignatureValue } from './value.ts'
 
-/** The parts you can give a class to. */
-export type SignatureClassNames = Partial<Record<'sheet' | 'canvas' | 'guide' | 'line' | 'input' | 'bar' | 'button' | 'done', string>>
+/** The parts you can give a class to. `tool` is for the small buttons on the sheet. */
+export type SignatureClassNames = Partial<Record<'sheet' | 'canvas' | 'guide' | 'line' | 'input' | 'tool' | 'bar' | 'button' | 'done', string>>
 
 export type SignatureProps = {
   /** After each stroke, undo, clear, or letter typed. `null` when there is no signature. */
@@ -30,6 +32,8 @@ export type SignatureProps = {
   color?: string
   /** All the text, including what screen readers say. */
   labels?: SignatureLabels
+  /** Your own icons. The ones you leave out keep ours. */
+  icons?: Partial<SignatureIcons>
   className?: string
   classNames?: SignatureClassNames
   /** Removes our colours, sizes and corners, and keeps the ink and the animations: your classes do the rest. */
@@ -49,7 +53,7 @@ const Action = forwardRef<HTMLButtonElement, ActionProps>(function Action({ show
 })
 
 export const Signature = forwardRef<SignatureHandle, SignatureProps>(function Signature(
-  { onChange, onDone, defaultValue = null, name, required = false, disabled = false, typing = true, color, labels = englishLabels, className, classNames = {}, unstyled = false, style },
+  { onChange, onDone, defaultValue = null, name, required = false, disabled = false, typing = true, color, labels = englishLabels, icons, className, classNames = {}, unstyled = false, style },
   ref,
 ) {
   const sheet = useSignature({ defaultValue: defaultValue?.kind === 'drawn' ? defaultValue : null, color, disabled })
@@ -71,6 +75,7 @@ export const Signature = forwardRef<SignatureHandle, SignatureProps>(function Si
     }
     return written ? typed(written, font, () => latestColor.current) : null
   }, [written])
+  const image = { ...defaultIcons, ...icons }
   const value = drawing ? sheet.value : typedValue
   const done = drawing ? sheet.done : typedDone
   useChange(value, onChange)
@@ -236,22 +241,32 @@ export const Signature = forwardRef<SignatureHandle, SignatureProps>(function Si
             data-signature-proof=""
           />
         )}
+        {/* Next to the ink they change, and out of the way of what comes after. */}
+        <div data-signature-tools="">
+          {drawing && (
+            <Action shown={!done && sheet.canUndo} disabled={disabled} onClick={undo} aria-label={labels.undo} title={labels.undo} className={classNames.tool} data-signature-tool="">
+              <span aria-hidden="true" data-signature-icon="">
+                {image.undo}
+              </span>
+            </Action>
+          )}
+          <Action shown={!done && value !== null} disabled={disabled} onClick={clear} aria-label={labels.clear} title={labels.clear} className={classNames.tool} data-signature-tool="">
+            <span aria-hidden="true" data-signature-icon="">
+              {image.clear}
+            </span>
+          </Action>
+        </div>
       </div>
       <div data-signature-bar="" className={classNames.bar}>
         <div data-signature-set="">
           {typing && (
             <Action ref={toggle} shown={!done} disabled={disabled} onClick={swap} className={classNames.button} data-signature-swap="">
+              <span aria-hidden="true" data-signature-icon="">
+                {drawing ? image.type : image.draw}
+              </span>
               {drawing ? labels.type : labels.draw}
             </Action>
           )}
-          {drawing && (
-            <Action shown={!done && sheet.canUndo} disabled={disabled} onClick={undo} className={classNames.button}>
-              {labels.undo}
-            </Action>
-          )}
-          <Action shown={!done && value !== null} disabled={disabled} onClick={clear} className={classNames.button}>
-            {labels.clear}
-          </Action>
           {onDone && (
             <Action shown={!done && value !== null} disabled={disabled} onClick={finish} className={classNames.done ?? classNames.button} data-signature-main="">
               {labels.done}

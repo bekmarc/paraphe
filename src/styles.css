@@ -188,12 +188,33 @@
   background: currentColor;
 }
 
+/* Small buttons on the sheet, absent before the first stroke. */
+[data-signature-tools] {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 2px;
+  display: flex;
+  pointer-events: none;
+}
+[data-signature-icon] {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+[data-signature-icon] svg:where(:not([data-signature-unstyled] *)) {
+  width: 20px;
+  height: 20px;
+}
+:where([data-signature-unstyled] [data-signature-icon]) svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+
 /* Both sets of buttons share one place. */
 [data-signature-bar] {
   display: grid;
 }
 [data-signature-bar]:where(:not([data-signature-unstyled] *)) {
-  container: signature-bar / inline-size;
   margin-top: 8px;
 }
 [data-signature-set] {
@@ -206,9 +227,13 @@
   pointer-events: none;
 }
 [data-signature-swap] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin-inline-end: auto;
 }
 [data-signature-button] {
+  position: relative;
   pointer-events: auto;
   cursor: pointer;
   touch-action: manipulation;
@@ -253,15 +278,37 @@
   font-weight: 500;
   white-space: nowrap;
 }
-/* When there is little room, the buttons get narrower to stay on one line. */
-@container signature-bar (max-width: 440px) {
-  [data-signature-button]:where(:not([data-signature-unstyled] *)) {
-    padding: 0 10px;
-  }
-}
 [data-signature-swap]:where(:not([data-signature-unstyled] *)) {
+  padding: 0 12px 0 8px;
   background: transparent;
   color: var(--_quiet);
+}
+/* 44px to touch, 36px to see. */
+[data-signature-tool]:where(:not([data-signature-unstyled] *)) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--_quiet);
+}
+[data-signature-tool]:where(:not([data-signature-unstyled] *))::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--_button);
+  opacity: 0;
+  transition: opacity 150ms;
+}
+@media (hover: hover) {
+  :is([data-signature-tool], [data-signature-swap]):hover:enabled:where(:not([data-signature-unstyled] *)) {
+    color: var(--_ink);
+  }
+  [data-signature-tool]:hover:enabled:where(:not([data-signature-unstyled] *))::before {
+    opacity: 1;
+  }
 }
 [data-signature-main]:where(:not([data-signature-unstyled] *)) {
   background: var(--_ink);
@@ -270,6 +317,10 @@
 [data-signature-button]:focus-visible:where(:not([data-signature-unstyled] *)) {
   outline: 2px solid var(--_ink);
   outline-offset: 2px;
+}
+/* The sheet cuts what goes out of it. */
+[data-signature-tool]:focus-visible:where(:not([data-signature-unstyled] *)) {
+  outline-offset: -5px;
 }
 
 [data-signature-hidden] {

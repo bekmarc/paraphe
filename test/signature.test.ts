@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bounds, Stroke, trace } from '../src/ink.ts'
+import { bounds, MOUSE, Stroke, trace } from '../src/ink.ts'
 import type { Dot } from '../src/ink.ts'
 import { Sheet } from '../src/sheet.ts'
 import { drawn, unpack } from '../src/value.ts'
 import type { DrawnData } from '../src/value.ts'
 
 /** Draws `path` for `ms` milliseconds, one point every 8 ms like a 120 Hz screen. */
-function draw(ms: number, path: (t: number) => [number, number], { pressure = null as number | null, hold = 0 } = {}) {
+function draw(ms: number, path: (t: number) => [number, number], { pressure = null as number | null, hold = 0, round = 0 } = {}) {
   const at = (time: number) => {
     const [x, y] = path(time / ms)
     return { x, y, time, pressure }
   }
-  const stroke = new Stroke(at(0))
+  const stroke = new Stroke(at(0), round)
   for (let time = 8; time <= ms; time += 8) stroke.add(at(time))
   const finger = stroke.tail.at(-1)!
   stroke.end(ms + hold)
@@ -44,6 +44,45 @@ test('trembling is reduced', () => {
   const { dots } = draw(1600, (t) => [t * 160, 50 + (side = -side) * 1.5])
   const away = dots.slice(20, -20).map((dot) => Math.abs(dot.y - 50))
   assert.ok(Math.max(...away) < 0.9, String(Math.max(...away)))
+})
+
+/** The sharpest turn over 6 pixels, in degrees. */
+function sharpest(dots: Dot[]) {
+  let most = 0
+  for (let i = 5; i + 5 < dots.length; i++) {
+    const before = Math.atan2(dots[i].y - dots[i - 5].y, dots[i].x - dots[i - 5].x)
+    const after = Math.atan2(dots[i + 5].y - dots[i].y, dots[i + 5].x - dots[i].x)
+    most = Math.max(most, Math.abs(Math.atan2(Math.sin(after - before), Math.cos(after - before))))
+  }
+  return (most * 180) / Math.PI
+}
+const square = (t: number): [number, number] => {
+  const side = Math.min(3, Math.floor(t * 4))
+  const along = (t * 4 - side) * 60
+  return [[along, 0], [60, along], [60 - along, 60], [0, 60 - along]][side] as [number, number]
+}
+
+test('with a mouse, corners become curves, and the ends stay in place', () => {
+  const hand = draw(1600, square, { hold: 200 }).dots
+  const { dots: mouse, finger } = draw(1600, square, { hold: 200, round: MOUSE })
+  assert.ok(sharpest(mouse) < 45 && sharpest(mouse) < sharpest(hand) * 0.8, `${sharpest(mouse)} / ${sharpest(hand)}`)
+  assert.ok(Math.hypot(mouse[0].x, mouse[0].y) < 0.01)
+  assert.ok(Math.hypot(finger.x, finger.y) < 0.01)
+  const box = bounds([mouse])!
+  assert.ok(box.width > 56 && box.height > 56, 'the drawing keeps its size')
+  mouse.forEach((dot, i) => i && assert.ok(Math.hypot(dot.x - mouse[i - 1].x, dot.y - mouse[i - 1].y) < 4 && dot.born >= mouse[i - 1].born - 1, 'no hole, no step back'))
+})
+
+test('with a mouse, fast loops are as round as with a finger', () => {
+  // Few points for each loop: that is when straight lines would show.
+  const loops = (t: number): [number, number] => [t * 250 - 16 * Math.cos(t * 40), 50 - 28 * Math.sin(t * 40)]
+  const sparse = (round: number) => {
+    const stroke = new Stroke({ x: loops(0)[0], y: loops(0)[1], time: 0, pressure: null }, round)
+    for (let time = 16; time <= 800; time += 16) stroke.add({ x: loops(time / 800)[0], y: loops(time / 800)[1], time, pressure: null })
+    stroke.end(1000)
+    return sharpest(stroke.dots)
+  }
+  assert.ok(sparse(MOUSE) <= sparse(0) + 1, `${sparse(MOUSE)} / ${sparse(0)}`)
 })
 
 test('a fast end goes on and gets thinner, a pause stops it', () => {

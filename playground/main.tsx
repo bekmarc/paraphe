@@ -93,7 +93,7 @@ createRoot(document.getElementById('root')!).render(
         <Saved />
       </Example>
       <Example id="unstyled" title="Unstyled" note="Your classes do the rest.">
-        <Signature unstyled classNames={{ sheet: 'mine-sheet', button: 'mine-button', bar: 'mine-bar' }} />
+        <Signature unstyled classNames={{ sheet: 'mine-sheet', button: 'mine-button', tool: 'mine-button', bar: 'mine-bar' }} />
       </Example>
       <Example id="hook" title="Only the hook" note="One canvas, your own buttons.">
         <Headless />

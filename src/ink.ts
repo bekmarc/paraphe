@@ -13,6 +13,11 @@ const PACE = 0.8
 const PRESS = 0.22
 /** The width never jumps: it needs this distance to change. */
 const WIDTH_INERTIA = 12
+/** A mouse makes corners where a hand makes curves. They are rounded over this distance, on each side.
+    More would be rounder, but would erase the small letters. */
+export const MOUSE = 10
+/** To be rounded, the curve is cut evenly, every so many pixels. */
+const SAMPLE = 2
 /** A dot of ink every so many pixels. */
 const STEP = 1.2
 
@@ -28,19 +33,33 @@ function steady() {
   }
 }
 
+type Sample = { x: number; y: number; width: number; time: number }
+
 export class Stroke {
   dots: Dot[] = []
   /** The last stretch, up to the finger: drawn again at every move. */
   tail: Dot[] = []
-  private points: { x: number; y: number; width: number; time: number }[] = []
+  private points: Sample[] = []
+  /** Only to round the corners: the curve, evenly cut. Up to `settled`, it is already ink. */
+  private path: Dot[] = []
+  private settled = 0
   private raw: Point[] = []
   private x = steady()
   private y = steady()
   private pace = 0
+  private pen: Sample
+  private reach: number
 
-  constructor(first: Point) {
+  constructor(
+    first: Point,
+    /** Distance over which corners are rounded, in pixels. */
+    round = 0,
+  ) {
+    this.reach = Math.round(round / SAMPLE)
     this.raw.push(first)
-    this.points.push({ x: this.x(first.x, 0), y: this.y(first.y, 0), width: this.target(0, first.pressure) * 0.5, time: first.time })
+    this.pen = { x: this.x(first.x, 0), y: this.y(first.y, 0), width: this.target(0, first.pressure) * 0.5, time: first.time }
+    this.points.push(this.pen)
+    this.path.push({ ...this.pen, born: first.time })
     this.stretch()
   }
 
@@ -55,28 +74,69 @@ export class Stroke {
     if (dt <= 0 || (point.x === before.x && point.y === before.y)) return
     this.raw.push(point)
     this.pace += (Math.hypot(point.x - before.x, point.y - before.y) / dt - this.pace) * (1 - Math.exp(-dt / 28))
-    const last = this.points.at(-1)!
+    const last = this.pen
     const x = this.x(point.x, dt / 1000)
     const y = this.y(point.y, dt / 1000)
     const moved = Math.hypot(x - last.x, y - last.y)
     const width = last.width + (this.target(this.pace, point.pressure) * (1 + (moved ? ((y - last.y) / moved) * PRESS : 0)) - last.width) * (1 - Math.exp(-moved / WIDTH_INERTIA))
-    this.points.push({ x, y, width, time: point.time })
-    this.settle()
+    this.pen = { x, y, width, time: point.time }
+    this.points.push(this.pen)
+    const curve: Dot[] = this.reach ? [] : this.dots
+    this.settle(curve)
+    if (this.reach) {
+      curve.forEach((dot) => this.walk(dot))
+      while (this.settled + 1 + this.reach < this.path.length) this.round()
+    }
     this.stretch()
   }
 
+  /** Cuts the way to this dot into even samples. */
+  private walk(to: Dot) {
+    let from = this.path.at(-1)!
+    for (let left = Math.hypot(to.x - from.x, to.y - from.y); left >= SAMPLE; left = Math.hypot(to.x - from.x, to.y - from.y)) {
+      const t = SAMPLE / left
+      from = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t, width: from.width + (to.width - from.width) * t, born: from.born + (to.born - from.born) * t }
+      this.path.push(from)
+    }
+  }
+
+  /** One more sample becomes ink. */
+  private round() {
+    const next = this.rounded(this.settled + 1)
+    const from = this.dots.at(-1) ?? this.path[0]
+    this.line(this.dots, from, next, from.born, next.born)
+    this.settled++
+  }
+
+  /** The average of the neighbours on both sides: round, and never late. Near an end there are fewer, so the ends stay in place. */
+  private rounded(i: number): Dot {
+    const reach = Math.min(this.reach, i, this.path.length - 1 - i)
+    const sum = { x: 0, y: 0, width: 0, born: 0 }
+    let total = 0
+    for (let k = -reach; k <= reach; k++) {
+      const weight = 1 + Math.cos((Math.PI * k) / (reach + 1))
+      const sample = this.path[i + k]
+      sum.x += sample.x * weight
+      sum.y += sample.y * weight
+      sum.width += sample.width * weight
+      sum.born += sample.born * weight
+      total += weight
+    }
+    return { x: sum.x / total, y: sum.y / total, width: sum.width / total, born: sum.born / total }
+  }
+
   /** The curve goes through the middle of each pair of points: no corner anywhere. */
-  private settle() {
+  private settle(into: Dot[]) {
     const [a, b, c] = this.points.slice(-3)
     if (!c) return
     const from = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, width: (a.width + b.width) / 2 }
     const to = { x: (b.x + c.x) / 2, y: (b.y + c.y) / 2, width: (b.width + c.width) / 2 }
-    if (this.points.length === 3) this.line(this.dots, a, from, a.time, b.time)
+    if (this.points.length === 3) this.line(into, a, from, a.time, b.time)
     const steps = Math.max(1, Math.ceil((Math.hypot(b.x - from.x, b.y - from.y) + Math.hypot(to.x - b.x, to.y - b.y)) / STEP))
     for (let i = 1; i <= steps; i++) {
       const t = i / steps
       const u = 1 - t
-      this.dots.push({ x: u * u * from.x + 2 * u * t * b.x + t * t * to.x, y: u * u * from.y + 2 * u * t * b.y + t * t * to.y, width: from.width + (to.width - from.width) * t, born: b.time + (c.time - b.time) * t })
+      into.push({ x: u * u * from.x + 2 * u * t * b.x + t * t * to.x, y: u * u * from.y + 2 * u * t * b.y + t * t * to.y, width: from.width + (to.width - from.width) * t, born: b.time + (c.time - b.time) * t })
     }
   }
 
@@ -90,10 +150,15 @@ export class Stroke {
 
   /** Smoothing is always a little late. This stretch closes the gap: the ink touches the finger. */
   private stretch() {
-    const point = this.points.at(-1)!
+    const point = this.pen
     const finger = this.raw.at(-1)!
     this.tail = []
-    const from = this.dots.at(-1) ?? this.points[0]
+    let from: { x: number; y: number; width: number } = this.dots.at(-1) ?? this.points[0]
+    for (let i = this.settled + 1; this.reach && i < this.path.length; i++) {
+      const next = this.rounded(i)
+      this.line(this.tail, from, next, next.born, next.born)
+      from = next
+    }
     this.line(this.tail, from, point, point.time, point.time)
     this.line(this.tail, point, { x: finger.x, y: finger.y, width: point.width * 0.85 }, point.time, point.time)
   }
@@ -106,6 +171,11 @@ export class Stroke {
       this.dots = [{ x: last.x, y: last.y, width: THICK * 1.25, born: this.raw[0].time }]
       this.tail = []
       return
+    }
+    // The last samples will have no more neighbours.
+    if (this.reach) {
+      this.walk({ ...this.pen, born: last.time })
+      while (this.settled + 1 < this.path.length) this.round()
     }
     const stopped = time - last.time > 60
     const speed = stopped ? 0 : this.pace

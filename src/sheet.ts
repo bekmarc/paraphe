@@ -1,5 +1,5 @@
 /* The sheet of paper: pointers, history, and the movements of the ink. No React here. */
-import { bounds, Stroke, trace } from './ink.ts'
+import { bounds, MOUSE, Stroke, trace } from './ink.ts'
 import type { Dot, Point } from './ink.ts'
 import { drawn, INK, unpack } from './value.ts'
 import type { DrawnData, SignatureValue } from './value.ts'
@@ -185,7 +185,7 @@ export class Sheet {
     if (!this.lines.some((line) => line.to === 1 || line.shown > 0)) this.size = { width: this.width, height: this.height }
     // What was undone cannot come back any more. It still finishes going away.
     this.future = []
-    const stroke = new Stroke(this.point(event))
+    const stroke = new Stroke(this.point(event), event.pointerType === 'mouse' ? MOUSE : 0)
     const line: Line = { stroke, shown: 1, from: 1, to: 1, start: 0, duration: 0, dry: null }
     this.lines.push(line)
     this.drawing = { line, stroke, pointer: event.pointerId, touch }

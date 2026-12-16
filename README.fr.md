@@ -57,6 +57,7 @@ Dans un formulaire, un nom suffit :
 | `typing` | `false` retire le nom à taper. |
 | `disabled` | |
 | `labels` | Tous les textes. `englishLabels` par défaut, `frenchLabels` est fourni. |
+| `icons` | Tes propres icônes : `undo`, `clear`, `type`, `draw`. |
 | `className`, `classNames`, `style`, `unstyled` | Ton style : une classe par partie, ou plus rien du nôtre. |
 
 ## La signature reçue
