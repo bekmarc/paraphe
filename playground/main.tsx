@@ -82,7 +82,7 @@ function Headless() {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <main>
-      <h1>Signature</h1>
+      <h1>Paraphe</h1>
       <Example id="simple" title="The component" note="Sign, then press Done.">
         <Simple />
       </Example>

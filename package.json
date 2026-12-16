@@ -1,7 +1,6 @@
 {
-  "name": "signature-prototype",
-  "private": true,
-  "version": "0.0.0",
+  "name": "paraphe",
+  "version": "0.1.0",
   "description": "A signature field for React: beautiful ink, undo, and a typed name for those who cannot draw.",
   "type": "module",
   "exports": {
@@ -23,9 +22,30 @@
     "dev": "vite playground --port 5187 --strictPort --host",
     "build": "bunchee && node -e \"fs.copyFileSync('src/styles.css','dist/styles.css')\"",
     "type-check": "tsc --noEmit",
-    "test": "node --test test/signature.test.ts"
+    "test": "node --test test/signature.test.ts",
+    "prepublishOnly": "npm run type-check && npm test && npm run build"
   },
+  "keywords": [
+    "react",
+    "signature",
+    "signature-pad",
+    "e-signature",
+    "sign",
+    "ink",
+    "handwriting",
+    "canvas",
+    "form",
+    "headless",
+    "shadcn"
+  ],
   "license": "MIT",
+  "author": "bekmarc",
+  "homepage": "https://github.com/bekmarc/paraphe#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bekmarc/paraphe.git"
+  },
+  "bugs": "https://github.com/bekmarc/paraphe/issues",
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
     "react-dom": "^18.0.0 || ^19.0.0"

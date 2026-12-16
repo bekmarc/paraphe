@@ -253,8 +253,8 @@
   font-weight: 500;
   white-space: nowrap;
 }
-/* On a phone, all the buttons stay on one line. */
-@container signature-bar (max-width: 380px) {
+/* When there is little room, the buttons get narrower to stay on one line. */
+@container signature-bar (max-width: 440px) {
   [data-signature-button]:where(:not([data-signature-unstyled] *)) {
     padding: 0 10px;
   }
