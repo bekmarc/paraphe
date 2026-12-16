@@ -119,9 +119,25 @@
     transform: scaleX(0);
   }
 }
+@keyframes signature-appear {
+  from {
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+  }
+}
+/* Nothing starts before the sheet is on screen. */
+[data-seen='false'] :is(path, i, [data-signature-guide]) {
+  animation-play-state: paused;
+}
 [data-signature-guide] {
   position: absolute;
   inset: auto 0 calc(24% + 14px);
+  width: fit-content;
+  margin-inline: auto;
+  /* Written from left to right, once, as if a pen went by. */
+  -webkit-mask: linear-gradient(90deg, #000 45%, transparent 55%) 0 0 / 220% 100% no-repeat;
+  mask: linear-gradient(90deg, #000 45%, transparent 55%) 0 0 / 220% 100% no-repeat;
+  animation: signature-appear 750ms cubic-bezier(0.45, 0, 0.35, 1) 400ms both;
   color: var(--_quiet);
   font-size: 17px;
   text-align: center;
@@ -130,6 +146,17 @@
     opacity 250ms var(--_out) 180ms,
     transform 250ms var(--_out) 180ms,
     filter 250ms var(--_out) 180ms;
+}
+[dir='rtl'] [data-signature-guide] {
+  -webkit-mask: linear-gradient(-90deg, #000 45%, transparent 55%) 100% 0 / 220% 100% no-repeat;
+  mask: linear-gradient(-90deg, #000 45%, transparent 55%) 100% 0 / 220% 100% no-repeat;
+  animation-name: signature-appear-rtl;
+}
+@keyframes signature-appear-rtl {
+  from {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
 }
 :is([data-empty='false'], [data-mode='type']) > [data-signature-sheet] > [data-signature-guide] {
   opacity: 0;

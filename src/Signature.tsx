@@ -65,6 +65,8 @@ export const Signature = forwardRef<SignatureHandle, SignatureProps>(function Si
   const input = useRef<HTMLInputElement>(null)
   const proof = useRef<HTMLInputElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
+  const page = useRef<HTMLDivElement>(null)
+  const [seen, setSeen] = useState(false)
   const latestColor = useRef(color)
 
   const written = text.trim()
@@ -140,6 +142,35 @@ export const Signature = forwardRef<SignatureHandle, SignatureProps>(function Si
     }
   }, [name, required])
 
+  // The place to sign draws itself when people can see it, not before, at the bottom of a long form.
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        setSeen(true)
+        observer.disconnect()
+      },
+      { threshold: 0.5 },
+    )
+    observer.observe(page.current!)
+    return () => observer.disconnect()
+  }, [])
+
+  /** The form was sent without a signature: the line shakes, and the words are written again. */
+  const remind = () => {
+    // `invalid` also comes from a silent check. Only a real sending puts the focus here, right after.
+    requestAnimationFrame(() => {
+      if (document.activeElement !== proof.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      const [line, guide] = ['line', 'guide'].map((part) => page.current!.querySelector(`[data-signature-${part}]`)!)
+      line.animate({ transform: [0, -6, 5, -3, 2, 0].map((x) => `translateX(${x}px)`) }, { duration: 360, easing: 'ease-out' })
+      for (const animation of guide.getAnimations())
+        if (animation instanceof CSSAnimation) {
+          animation.currentTime = Number(animation.effect?.getTiming().delay ?? 0)
+          animation.play()
+        }
+    })
+  }
+
   // A long name gets smaller instead of going out of the sheet.
   useIsomorphicLayoutEffect(() => {
     const field = input.current
@@ -195,7 +226,7 @@ export const Signature = forwardRef<SignatureHandle, SignatureProps>(function Si
       style={style}
       onKeyDown={onKeyDown}
     >
-      <div data-signature-sheet="" className={classNames.sheet}>
+      <div ref={page} data-signature-sheet="" data-seen={seen} className={classNames.sheet}>
         <div data-signature-line="" aria-hidden="true" className={classNames.line}>
           <svg viewBox="0 0 14 14">
             <path pathLength={1} d="M2 2l10 10" />
@@ -238,6 +269,7 @@ export const Signature = forwardRef<SignatureHandle, SignatureProps>(function Si
             disabled={disabled}
             value={value ? '1' : ''}
             onChange={() => {}}
+            onInvalid={remind}
             data-signature-proof=""
           />
         )}
