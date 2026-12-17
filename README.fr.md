@@ -5,6 +5,13 @@
 Un champ de signature pour React : une belle encre, l'annulation, et un nom à taper
 pour ceux qui ne peuvent pas dessiner. Aucune dépendance à part React.
 
+<a href="https://paraphe.bekmarc.com/#/fr">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://paraphe.bekmarc.com/demo-still.webp">
+    <img src="https://paraphe.bekmarc.com/demo.webp" width="420" alt="Un doigt signe, annule un trait raté, souligne le nom, puis rejoue la signature.">
+  </picture>
+</a>
+
 ```sh
 npm install paraphe
 ```

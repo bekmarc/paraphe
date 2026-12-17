@@ -5,6 +5,13 @@
 A signature field for React: beautiful ink, undo, and a typed name for those who
 cannot draw. No dependencies besides React.
 
+<a href="https://paraphe.bekmarc.com/#/en">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://paraphe.bekmarc.com/demo-still.webp">
+    <img src="https://paraphe.bekmarc.com/demo.webp" width="420" alt="A finger signs, undoes a stroke that went wrong, underlines the name, then replays the signature.">
+  </picture>
+</a>
+
 ```sh
 npm install paraphe
 ```
