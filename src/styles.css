@@ -6,7 +6,8 @@
   --_ink: var(--signature-ink, light-dark(#16161a, #f4f3ef));
   --_quiet: var(--signature-muted, light-dark(#5f5f66, #a6a6ae));
   --_surface: var(--signature-surface, light-dark(#f6f5f2, #1f1f1e));
-  --_rule: var(--signature-line, light-dark(#c9c7c0, #4a4946));
+  --_rule: var(--signature-line, light-dark(#89877f, #76756f));
+  --_danger: var(--signature-danger, light-dark(#c62a2f, #ff9592));
   --_button: var(--signature-button, light-dark(#eae8e2, #2c2c2a));
   --_radius: var(--signature-radius, 16px);
   --_font: var(--signature-font, 'Snell Roundhand', 'Segoe Script', 'Dancing Script', 'Brush Script MT', cursive);
@@ -71,6 +72,12 @@
   opacity: 0.55;
 }
 
+/* The focus is on the field, which cannot be seen while drawing: the whole sheet shows it. */
+:where([data-mode='draw']) > [data-signature-sheet]:has([data-signature-input]:focus-visible) {
+  outline: 2px solid var(--_ink);
+  outline-offset: 2px;
+}
+
 /* The place to sign. The words leave as soon as the finger lands, and come back once the ink is gone. */
 [data-signature-line] {
   position: absolute;
@@ -81,6 +88,10 @@
   color: var(--_quiet);
   pointer-events: none;
   transition: opacity 250ms var(--_out);
+}
+[data-invalid] > [data-signature-sheet] > [data-signature-line] {
+  --_rule: var(--_danger);
+  color: var(--_danger);
 }
 [data-signature-line] svg {
   flex: none;
@@ -203,12 +214,17 @@
 [data-mode='type'] > [data-signature-sheet] > canvas {
   opacity: 0;
   filter: blur(2px);
-  visibility: hidden;
+  pointer-events: none;
   transition:
     opacity 150ms var(--_out),
     transform 150ms var(--_out),
     filter 150ms var(--_out),
     visibility 0s 150ms;
+}
+/* Nothing to type over a drawing. Before that, the field is still there for the keyboard. */
+[data-mode='draw'][data-empty='false'] > [data-signature-sheet] > [data-signature-input],
+[data-mode='type'] > [data-signature-sheet] > canvas {
+  visibility: hidden;
 }
 /* The field shows the focus on its line, like a pen put on paper. */
 [data-signature-sheet]:has([data-signature-input]:focus) [data-signature-line] i {
@@ -358,16 +374,17 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-[data-signature-proof] {
-  position: absolute;
-  bottom: 20%;
-  left: 50%;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  pointer-events: none;
+/* Windows in high contrast removes the backgrounds: what they drew needs a border. */
+@media (forced-colors: active) {
+  [data-signature-line] i,
+  [data-signature-sheet]:has([data-signature-input]:focus) [data-signature-line] i {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+  [data-signature-sheet],
+  [data-signature-button]:not([data-signature-tool], [data-signature-swap]) {
+    border: 1px solid;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

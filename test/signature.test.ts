@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { bounds, MOUSE, Stroke, trace } from '../src/ink.ts'
 import type { Dot } from '../src/ink.ts'
 import { Sheet } from '../src/sheet.ts'
-import { drawn, unpack } from '../src/value.ts'
+import { drawn, unpack, same } from '../src/value.ts'
 import type { DrawnData } from '../src/value.ts'
 
 /** Draws `path` for `ms` milliseconds, one point every 8 ms like a 120 Hz screen. */
@@ -122,6 +122,33 @@ test('saved as JSON, a signature comes back the same', () => {
   const { value, canUndo } = new Sheet(data).getState()
   assert.equal((value!.data as DrawnData).strokes.length, 2)
   assert.equal(canUndo, false)
+})
+
+test('saved and loaded many times, nothing more is lost', () => {
+  const { dots } = draw(900, (t) => [20 + t * 260, 60 + Math.sin(t * 25) * 35])
+  const once = drawn([dots], size, none).data as DrawnData
+  let data = once
+  for (let i = 0; i < 5; i++) data = new Sheet(data).getState().value!.data as DrawnData
+  assert.deepEqual(data, once)
+})
+
+test('form libraries neither copy it nor look inside, and JSON gives its data', () => {
+  const value = drawn([draw(600, (t) => [t * 200, 50]).dots], size, none)
+  assert.notEqual(Object.getPrototypeOf(value).constructor, Object)
+  assert.ok(!Object.keys(value).includes('data'))
+  assert.deepEqual(JSON.parse(JSON.stringify({ signature: value })).signature, value.data)
+  assert.ok(same(value, JSON.parse(JSON.stringify(value))))
+  assert.ok(same(null, undefined) && same(null, { kind: 'typed', text: ' ' }) && !same(value, null))
+})
+
+test('the pen can be finer or thicker', () => {
+  const width = (thickness: number) => {
+    const stroke = new Stroke({ x: 0, y: 0, time: 0, pressure: null }, 0, thickness)
+    for (let time = 8; time <= 400; time += 8) stroke.add({ x: time / 2, y: 0, time, pressure: null })
+    stroke.end(600)
+    return Math.max(...stroke.dots.map((dot) => dot.width))
+  }
+  assert.ok(Math.abs(width(2) / width(1) - 2) < 0.05 && Math.abs(width(0.5) / width(1) - 0.5) < 0.05)
 })
 
 test('the SVG is light, cropped, and its colour cannot break out', () => {

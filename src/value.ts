@@ -30,14 +30,49 @@ export type TypedData = { kind: 'typed'; text: string }
 /** Plain JSON. Save it to show the same signature again with `defaultValue`. */
 export type SignatureData = DrawnData | TypedData
 
-export type SignatureValue = {
-  kind: 'drawn' | 'typed'
-  readonly data: SignatureData
-  /** Cropped around the ink. Nothing is computed until you ask. */
-  toDataURL: (options?: PixelOptions) => string
-  toBlob: (options?: PixelOptions) => Promise<Blob>
-  /** A drawn signature is made of real curves. A typed one is a picture inside the SVG: its font would not travel. */
+type Source = {
+  data: () => SignatureData
+  paint: (options: PixelOptions) => HTMLCanvasElement
   toSVG: (options?: ImageOptions) => string
+}
+
+/* A class and not a plain object: form libraries copy and compare plain objects deeply, thousands of numbers here,
+   and leave the others alone. For the same reason `data` is on the prototype, where they do not look. */
+export class SignatureValue {
+  readonly kind: 'drawn' | 'typed'
+  /** Cropped around the ink. Nothing is computed until you ask. */
+  readonly toDataURL: (options?: PixelOptions) => string
+  readonly toBlob: (options?: PixelOptions) => Promise<Blob>
+  /** A drawn signature is made of real curves. A typed one is a picture inside the SVG: its font would not travel. */
+  readonly toSVG: (options?: ImageOptions) => string
+  /** `JSON.stringify` gives `data`, so a whole form can be sent or saved as it is. */
+  readonly toJSON: () => SignatureData
+
+  constructor(kind: 'drawn' | 'typed', { data, paint, toSVG }: Source) {
+    this.kind = kind
+    this.toDataURL = (options = {}) => paint(options).toDataURL(options.type ?? 'image/png', 0.95)
+    this.toBlob = (options = {}) =>
+      new Promise<Blob>((resolve, reject) => {
+        paint(options).toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The browser could not make the image'))), options.type ?? 'image/png', 0.95)
+      })
+    this.toSVG = toSVG
+    this.toJSON = data
+  }
+
+  get data(): SignatureData {
+    return this.toJSON()
+  }
+}
+
+/** What was saved, or a value of ours: the same to us. `null` when there is nothing to show. */
+export function toData(value: SignatureValue | SignatureData | null | undefined): SignatureData | null {
+  const data = value instanceof SignatureValue ? value.data : value
+  if (!data) return null
+  return (data.kind === 'typed' ? data.text?.trim() : data.strokes?.some((numbers) => numbers.length >= 4)) ? data : null
+}
+
+export function same(a: SignatureValue | SignatureData | null | undefined, b: SignatureValue | SignatureData | null | undefined) {
+  return a === b || JSON.stringify(toData(a)) === JSON.stringify(toData(b))
 }
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
@@ -45,11 +80,14 @@ const round = (value: number, digits: number) => Number(value.toFixed(digits))
 /** One dot out of two is enough: they are still closer than 3 pixels. */
 const thin = (dots: Dot[]) => dots.filter((_, i) => i % 2 === 0 || i === dots.length - 1)
 
+/** A stroke that was saved keeps its numbers: saved again and again, nothing more is lost. */
+const packed = new WeakMap<Dot[], number[]>()
+
 const pack = (strokes: Dot[][], size: { width: number; height: number }): DrawnData => ({
   kind: 'drawn',
   width: round(size.width, 1),
   height: round(size.height, 1),
-  strokes: strokes.map((dots) => thin(dots).flatMap((dot) => [round(dot.x, 1), round(dot.y, 1), round(dot.width, 2), Math.round(dot.born - dots[0].born)])),
+  strokes: strokes.map((dots) => packed.get(dots) ?? thin(dots).flatMap((dot) => [round(dot.x, 1), round(dot.y, 1), round(dot.width, 2), Math.round(dot.born - dots[0].born)])),
 })
 
 export const unpack = ({ strokes }: DrawnData): Dot[][] =>
@@ -59,6 +97,7 @@ export const unpack = ({ strokes }: DrawnData): Dot[][] =>
       const dots: Dot[] = []
       // Long ago: this ink is dry.
       for (let i = 0; i + 3 < numbers.length; i += 4) dots.push({ x: numbers[i], y: numbers[i + 1], width: numbers[i + 2], born: numbers[i + 3] - 1e7 })
+      packed.set(dots, numbers)
       return dots
     })
 
@@ -73,14 +112,6 @@ function page(width: number, height: number, { scale = 4, background }: PixelOpt
   }
   return { canvas, context }
 }
-
-const images = (paint: (options: PixelOptions) => HTMLCanvasElement) => ({
-  toDataURL: (options: PixelOptions = {}) => paint(options).toDataURL(options.type ?? 'image/png', 0.95),
-  toBlob: (options: PixelOptions = {}) =>
-    new Promise<Blob>((resolve, reject) => {
-      paint(options).toBlob((blob) => (blob ? resolve(blob) : reject(new Error('The browser could not make the image'))), options.type ?? 'image/png', 0.95)
-    }),
-})
 
 const safe = (value: string) => value.replace(/[&"<>]/g, (character) => `&#${character.charCodeAt(0)};`)
 
@@ -107,12 +138,9 @@ function lines(dots: Dot[], left: number, top: number) {
 export function drawn(strokes: Dot[][], size: { width: number; height: number }, color: () => string | undefined): SignatureValue {
   const box = bounds(strokes)!
   let data: DrawnData | undefined
-  return {
-    kind: 'drawn',
-    get data() {
-      return (data ??= pack(strokes, size))
-    },
-    ...images((options) => {
+  return new SignatureValue('drawn', {
+    data: () => (data ??= pack(strokes, size)),
+    paint: (options) => {
       const { scale = 4 } = options
       const { canvas, context } = page(box.width, box.height, options)
       context.setTransform(scale, 0, 0, scale, (MARGIN - box.x) * scale, (MARGIN - box.y) * scale)
@@ -123,7 +151,7 @@ export function drawn(strokes: Dot[][], size: { width: number; height: number },
         context.fill(path)
       }
       return canvas
-    }),
+    },
     toSVG: ({ color: ink = color() ?? INK, background } = {}) =>
       svg(
         Math.ceil(box.width + MARGIN * 2),
@@ -131,7 +159,7 @@ export function drawn(strokes: Dot[][], size: { width: number; height: number },
         background,
         `<g fill="none" stroke="${safe(ink)}" stroke-linecap="round" stroke-linejoin="round">${strokes.map((dots) => lines(thin(dots), box.x - MARGIN, box.y - MARGIN)).join('')}</g>`,
       ),
-  }
+  })
 }
 
 export function typed(text: string, font: () => string, color: () => string | undefined): SignatureValue {
@@ -148,14 +176,14 @@ export function typed(text: string, font: () => string, color: () => string | un
     context.fillText(text, 0, 0)
     return canvas
   }
-  return {
-    kind: 'typed',
-    data: { kind: 'typed', text },
-    ...images(paint),
+  const data: TypedData = { kind: 'typed', text }
+  return new SignatureValue('typed', {
+    data: () => data,
+    paint,
     toSVG: ({ color: ink, background } = {}) => {
       const canvas = paint({ color: ink })
       const [width, height] = [canvas.width / 4, canvas.height / 4]
       return svg(width, height, background, `<title>${safe(text)}</title><image width="${width}" height="${height}" href="${canvas.toDataURL()}"/>`)
     },
-  }
+  })
 }

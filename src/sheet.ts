@@ -37,6 +37,8 @@ export class Sheet {
   /** Colour of the ink, on screen and in the images. Without it: the text colour on screen, nearly black in the images. */
   color: string | undefined
   disabled = false
+  /** 1 for a normal pen. Only for the strokes to come. */
+  thickness = 1
   private lines: Line[] = []
   private past: Action[] = []
   private future: Action[] = []
@@ -56,9 +58,26 @@ export class Sheet {
 
   constructor(saved?: DrawnData | null) {
     if (!saved) return
+    this.put(saved)
+    this.state = { ...this.state, value: this.read() }
+  }
+
+  private put(saved: DrawnData) {
     this.size = { width: saved.width, height: saved.height }
     this.lines = unpack(saved).map((dots) => ({ stroke: { dots, tail: [], length: bounds([dots])!.width }, shown: 1, from: 1, to: 1, start: 0, duration: 0, dry: null }))
-    this.state = { ...this.state, value: this.read() }
+  }
+
+  /** Another signature, or an empty sheet, from your code: what was there cannot be undone any more. */
+  load = (saved: DrawnData | null) => {
+    this.drawing = null
+    this.replaying = null
+    this.past = []
+    this.future = []
+    if (this.focus.to) this.focus = { value: this.focus.value, from: this.focus.value, to: 0, start: performance.now() }
+    if (saved) this.put(saved)
+    else for (const line of this.lines) this.send(line, 0, 0)
+    this.wake()
+    this.changed(true)
   }
 
   subscribe = (listener: () => void) => {
@@ -113,7 +132,7 @@ export class Sheet {
     // The style sheet gives the colour a short transition: that is how we know the theme has changed.
     canvas.addEventListener('transitionrun', wake, on)
     canvas.addEventListener('transitionend', wake, on)
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', wake, on)
+    for (const query of ['(prefers-color-scheme: dark)', '(forced-colors: active)']) matchMedia(query).addEventListener('change', wake, on)
     const observer = new ResizeObserver(() => this.resize())
     observer.observe(canvas)
     this.detach = () => {
@@ -181,11 +200,13 @@ export class Sheet {
       this.lines = this.lines.filter((line) => line !== palm)
     }
     this.canvas!.setPointerCapture(event.pointerId)
+    // As for any field. A finger would not do it by itself, and the keyboard of the previous field would stay open.
+    this.canvas!.focus({ preventScroll: true })
     this.replaying = null
     if (!this.lines.some((line) => line.to === 1 || line.shown > 0)) this.size = { width: this.width, height: this.height }
     // What was undone cannot come back any more. It still finishes going away.
     this.future = []
-    const stroke = new Stroke(this.point(event), event.pointerType === 'mouse' ? MOUSE : 0)
+    const stroke = new Stroke(this.point(event), event.pointerType === 'mouse' ? MOUSE : 0, this.thickness)
     const line: Line = { stroke, shown: 1, from: 1, to: 1, start: 0, duration: 0, dry: null }
     this.lines.push(line)
     this.drawing = { line, stroke, pointer: event.pointerId, touch }
@@ -337,7 +358,8 @@ export class Sheet {
     context.setTransform(ratio * view.scale, 0, 0, ratio * view.scale, ratio * view.x, ratio * view.y)
     // An unknown colour is ignored by the canvas, which would keep the last one.
     context.fillStyle = INK
-    context.fillStyle = this.color ?? getComputedStyle(canvas).color
+    // In high contrast, the page has another background than the one this colour was chosen for.
+    context.fillStyle = this.color && !matchMedia('(forced-colors: active)').matches ? this.color : getComputedStyle(canvas).color
     let wet = false
     for (const line of this.lines) {
       if (line.shown === 0) continue

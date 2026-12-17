@@ -49,14 +49,32 @@ In a form, a name is enough:
 | --- | --- |
 | `onChange` | After each change. Receives the signature, or `null` when there is none. |
 | `onDone` | Adds a "Done" button. The signature can then be edited or replayed. |
-| `name`, `required` | For forms. The signature is sent as a PNG data URL. |
-| `defaultValue` | A signature saved earlier, from `signature.data`. |
+| `name`, `required` | For forms. The browser asks for a missing signature. |
+| `format` | How the form receives it: `'png'`, `'svg'` or `'json'`. |
+| `value`, `onBlur`, `ref` | For form libraries, or when your code holds the signature. `null` empties the sheet. |
+| `defaultValue` | The first signature, for example a `signature.data` saved earlier. |
 | `color` | Colour of the ink, on screen and in the images. |
+| `thickness` | 1 by default. Less for a finer pen, more for a marker. |
 | `typing` | `false` removes the typed name. |
 | `disabled` | |
 | `labels` | All the text. `englishLabels` by default, `frenchLabels` is included. |
 | `icons` | Your own icons: `undo`, `clear`, `type`, `draw`. |
 | `className`, `classNames`, `style`, `unstyled` | Your look: one class for each part, or no look of ours at all. |
+
+## With a form library
+
+With React Hook Form, give it `field`, and the error, the focus and the reset work:
+
+```tsx
+<Controller
+  name="signature"
+  control={control}
+  rules={{ required: 'Please sign' }}
+  render={({ field, fieldState }) => <Signature {...field} aria-invalid={fieldState.invalid} />}
+/>
+```
+
+It also works with TanStack Form, Formik, or anything that has a `value` and an `onChange`.
 
 ## The signature you receive
 
@@ -78,14 +96,14 @@ const signature = useSignature()
 <button onClick={signature.undo} disabled={!signature.canUndo}>Undo</button>
 ```
 
-It also returns `redo`, `clear`, `replay`, `finish`, `edit`, `value`, `writing`, `canRedo` and `done`.
+It also returns `redo`, `clear`, `replay`, `finish`, `edit`, `load`, `value`, `writing`, `canRedo` and `done`.
 
 ## Good to know
 
 - This is the picture of a signature, not a certified electronic signature. What it is
   worth in court depends on your country and on what you keep with it.
 - Colours are CSS variables: `--signature-ink`, `--signature-surface`, `--signature-button`,
-  `--signature-muted`, `--signature-line`, `--signature-radius`, `--signature-height`.
+  `--signature-muted`, `--signature-line`, `--signature-danger`, `--signature-radius`, `--signature-height`.
 - A typed name uses a handwriting font of the device, so it changes from one to another.
   Choose yours with `--signature-font`.
 - Tried with Vite, Next.js, React 18 and React 19, in Chrome on a computer. Not tried yet in

@@ -51,14 +51,32 @@ Dans un formulaire, un nom suffit :
 | --- | --- |
 | `onChange` | Après chaque changement. Reçoit la signature, ou `null` s'il n'y en a pas. |
 | `onDone` | Ajoute un bouton « Terminer ». La signature peut ensuite être modifiée ou revue. |
-| `name`, `required` | Pour les formulaires. La signature part en PNG, sous forme de « data URL ». |
-| `defaultValue` | Une signature enregistrée plus tôt, venue de `signature.data`. |
+| `name`, `required` | Pour les formulaires. Le navigateur réclame une signature manquante. |
+| `format` | Comment le formulaire la reçoit : `'png'`, `'svg'` ou `'json'`. |
+| `value`, `onBlur`, `ref` | Pour les bibliothèques de formulaires, ou quand ton code garde la signature. `null` vide la feuille. |
+| `defaultValue` | La première signature, par exemple un `signature.data` enregistré plus tôt. |
 | `color` | Couleur de l'encre, à l'écran et dans les images. |
+| `thickness` | 1 par défaut. Moins pour un stylo plus fin, plus pour un feutre. |
 | `typing` | `false` retire le nom à taper. |
 | `disabled` | |
 | `labels` | Tous les textes. `englishLabels` par défaut, `frenchLabels` est fourni. |
 | `icons` | Tes propres icônes : `undo`, `clear`, `type`, `draw`. |
 | `className`, `classNames`, `style`, `unstyled` | Ton style : une classe par partie, ou plus rien du nôtre. |
+
+## Avec une bibliothèque de formulaires
+
+Avec React Hook Form, donne-lui `field` : l'erreur, le focus et la remise à zéro marchent.
+
+```tsx
+<Controller
+  name="signature"
+  control={control}
+  rules={{ required: 'Signez ici' }}
+  render={({ field, fieldState }) => <Signature {...field} aria-invalid={fieldState.invalid} />}
+/>
+```
+
+Il marche aussi avec TanStack Form, Formik, ou tout ce qui a un `value` et un `onChange`.
 
 ## La signature reçue
 
@@ -80,14 +98,14 @@ const signature = useSignature()
 <button onClick={signature.undo} disabled={!signature.canUndo}>Annuler</button>
 ```
 
-Il renvoie aussi `redo`, `clear`, `replay`, `finish`, `edit`, `value`, `writing`, `canRedo` et `done`.
+Il renvoie aussi `redo`, `clear`, `replay`, `finish`, `edit`, `load`, `value`, `writing`, `canRedo` et `done`.
 
 ## Bon à savoir
 
 - C'est l'image d'une signature, pas une signature électronique certifiée. Sa valeur en justice
   dépend de ton pays et de ce que tu conserves avec elle.
 - Les couleurs sont des variables CSS : `--signature-ink`, `--signature-surface`, `--signature-button`,
-  `--signature-muted`, `--signature-line`, `--signature-radius`, `--signature-height`.
+  `--signature-muted`, `--signature-line`, `--signature-danger`, `--signature-radius`, `--signature-height`.
 - Un nom tapé utilise une police manuscrite de l'appareil : elle change donc de l'un à l'autre.
   Choisis la tienne avec `--signature-font`.
 - Essayé avec Vite, Next.js, React 18 et React 19, dans Chrome sur ordinateur. Pas encore essayé

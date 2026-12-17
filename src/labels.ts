@@ -1,5 +1,5 @@
 export type SignatureLabels = {
-  /** Name of the whole, for screen readers. */
+  /** Name of the field, for screen readers, when it has no `<label>` and no `aria-label`. */
   signature: string
   /** On the sheet, before the first stroke. */
   signHere: string
@@ -10,7 +10,7 @@ export type SignatureLabels = {
   clear: string
   type: string
   draw: string
-  /** Name of the field, and what it shows while empty. */
+  /** What the field shows while empty, when typing. */
   yourName: string
   done: string
   edit: string

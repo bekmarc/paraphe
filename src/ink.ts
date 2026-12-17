@@ -49,12 +49,16 @@ export class Stroke {
   private pace = 0
   private pen: Sample
   private reach: number
+  private thickness: number
 
   constructor(
     first: Point,
     /** Distance over which corners are rounded, in pixels. */
     round = 0,
+    /** 1 for a normal pen, less for a finer one, more for a marker. */
+    thickness = 1,
   ) {
+    this.thickness = thickness
     this.reach = Math.round(round / SAMPLE)
     this.raw.push(first)
     this.pen = { x: this.x(first.x, 0), y: this.y(first.y, 0), width: this.target(0, first.pressure) * 0.5, time: first.time }
@@ -64,7 +68,7 @@ export class Stroke {
   }
 
   private target(pace: number, pressure: number | null) {
-    const width = THIN + (THICK - THIN) * Math.exp(-pace / PACE)
+    const width = this.thickness * (THIN + (THICK - THIN) * Math.exp(-pace / PACE))
     return pressure === null ? width : width * (0.45 + pressure * 1.1)
   }
 
@@ -168,7 +172,7 @@ export class Stroke {
     const last = this.raw.at(-1)!
     if (this.length < 3) {
       // A dot, as on an "i".
-      this.dots = [{ x: last.x, y: last.y, width: THICK * 1.25, born: this.raw[0].time }]
+      this.dots = [{ x: last.x, y: last.y, width: THICK * 1.25 * this.thickness, born: this.raw[0].time }]
       this.tail = []
       return
     }

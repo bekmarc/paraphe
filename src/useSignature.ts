@@ -16,28 +16,32 @@ export type UseSignatureOptions = {
   defaultValue?: DrawnData | null
   /** Colour of the ink. Without it, the text colour of the canvas. */
   color?: string
+  /** 1 for a normal pen, less for a finer one, more for a marker. */
+  thickness?: number
   disabled?: boolean
 }
 
-/** Tells about a change once, and never about the first value. */
-export function useChange(value: SignatureValue | null, onChange?: (signature: SignatureValue | null) => void) {
+/** Tells about a change once, and never about the first value. `given`: this one came from you, you know it. */
+export function useChange(value: SignatureValue | null, onChange?: (signature: SignatureValue | null) => void, given?: { current: boolean }) {
   const last = useRef(value)
   useEffect(() => {
     if (last.current === value) return
     last.current = value
-    onChange?.(value)
+    if (given?.current) given.current = false
+    else onChange?.(value)
   })
 }
 
-export function useSignature({ onChange, defaultValue, color, disabled = false }: UseSignatureOptions = {}) {
+export function useSignature({ onChange, defaultValue, color, thickness = 1, disabled = false }: UseSignatureOptions = {}) {
   const [sheet] = useState(() => new Sheet(defaultValue))
   const state = useSyncExternalStore(sheet.subscribe, sheet.getState, sheet.getState)
   useIsomorphicLayoutEffect(() => {
     sheet.color = color
+    sheet.thickness = thickness
     sheet.disabled = disabled
     sheet.wake()
-  }, [sheet, color, disabled])
+  }, [sheet, color, thickness, disabled])
   useChange(state.value, onChange)
-  const { attach: ref, undo, redo, clear, finish, edit, replay } = sheet
-  return { ...state, ref, undo, redo, clear, finish, edit, replay }
+  const { attach: ref, undo, redo, clear, finish, edit, replay, load } = sheet
+  return { ...state, ref, undo, redo, clear, finish, edit, replay, load }
 }
