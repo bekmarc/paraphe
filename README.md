@@ -1,6 +1,6 @@
 # Paraphe
 
-[Français](README.fr.md)
+[Try it and read the documentation](https://paraphe.bekmarc.com) · [Français](README.fr.md)
 
 A signature field for React: beautiful ink, undo, and a typed name for those who
 cannot draw. No dependencies besides React.

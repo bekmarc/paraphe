@@ -1,6 +1,6 @@
 # Paraphe
 
-[English](README.md)
+[L’essayer et lire la documentation](https://paraphe.bekmarc.com/#/fr/getting-started) · [English](README.md)
 
 Un champ de signature pour React : une belle encre, l'annulation, et un nom à taper
 pour ceux qui ne peuvent pas dessiner. Aucune dépendance à part React.
