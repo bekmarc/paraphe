@@ -108,8 +108,8 @@ Il renvoie aussi `redo`, `clear`, `replay`, `finish`, `edit`, `load`, `value`, `
   `--signature-muted`, `--signature-line`, `--signature-danger`, `--signature-radius`, `--signature-height`.
 - Un nom tapé utilise une police manuscrite de l'appareil : elle change donc de l'un à l'autre.
   Choisis la tienne avec `--signature-font`.
-- Essayé avec Vite, Next.js, React 18 et React 19, dans Chrome sur ordinateur. Pas encore essayé
-  dans Safari, dans Firefox, ni avec un lecteur d'écran.
+- Essayé avec Vite, Next.js, React 18 et React 19, dans Chrome sur ordinateur, sur un iPad et sur
+  un téléphone Android. Pas encore essayé dans Firefox, ni avec un lecteur d'écran.
 
 ## Développement
 

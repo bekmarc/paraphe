@@ -106,8 +106,8 @@ It also returns `redo`, `clear`, `replay`, `finish`, `edit`, `load`, `value`, `w
   `--signature-muted`, `--signature-line`, `--signature-danger`, `--signature-radius`, `--signature-height`.
 - A typed name uses a handwriting font of the device, so it changes from one to another.
   Choose yours with `--signature-font`.
-- Tried with Vite, Next.js, React 18 and React 19, in Chrome on a computer. Not tried yet in
-  Safari, in Firefox, or with a screen reader.
+- Tried with Vite, Next.js, React 18 and React 19, in Chrome on a computer, on an iPad and on
+  an Android phone. Not tried yet in Firefox, or with a screen reader.
 
 ## Development
 
